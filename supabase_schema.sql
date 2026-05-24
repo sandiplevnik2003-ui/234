@@ -79,6 +79,9 @@ CREATE TABLE IF NOT EXISTS public.products (
     brand TEXT,
     attributes JSONB DEFAULT '{}'::JSONB, -- Npr. {"napetost": "18V", "moc": "800W"}
     active BOOLEAN NOT NULL DEFAULT true,
+    supplier_id TEXT,
+    supplier_sku TEXT,
+    supplier_api_url TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
 );
 
@@ -106,6 +109,9 @@ CREATE TABLE IF NOT EXISTS public.orders (
     email TEXT NOT NULL,
     phone TEXT,
     stripe_payment_intent_id TEXT,
+    dropship_status TEXT NOT NULL DEFAULT 'none',
+    supplier_order_id TEXT,
+    tracking_number TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
 );
 

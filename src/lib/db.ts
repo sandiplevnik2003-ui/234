@@ -460,5 +460,37 @@ export const db = {
       }
       return false;
     }
+  },
+
+  async updateOrderDropship(
+    orderId: string, 
+    dropshipStatus: Order['dropship_status'], 
+    supplierOrderId?: string, 
+    trackingNumber?: string
+  ): Promise<boolean> {
+    if (isSupabaseConfigured) {
+      const { error } = await supabase
+        .from('orders')
+        .update({ 
+          dropship_status: dropshipStatus,
+          supplier_order_id: supplierOrderId,
+          tracking_number: trackingNumber
+        })
+        .eq('id', orderId);
+      if (error) throw error;
+      return true;
+    } else {
+      const orders = getLocalData<Order>('orders', []);
+      const index = orders.findIndex(o => o.id === orderId);
+      if (index !== -1) {
+        orders[index].dropship_status = dropshipStatus;
+        if (supplierOrderId) orders[index].supplier_order_id = supplierOrderId;
+        if (trackingNumber) orders[index].tracking_number = trackingNumber;
+        setLocalData('orders', orders);
+        return true;
+      }
+      return false;
+    }
   }
 };
+

@@ -74,22 +74,8 @@ export const dropshippingService = {
       logs.push(`Dobavitelj je potrdil naročilo. Številka naročila pri dobavitelju: ${supplierOrderId}`);
       logs.push(`Ustvarjena številka za sledenje paketa: ${trackingNumber} (YunExpress)`);
 
-      // 5. Posodobimo naročilo v bazi podatkov (lokalno ali Supabase)
-      // Ker lahko db.ts uporablja Supabase, bomo posodobili preko db
-      // Za lokalno shrambo posodobimo neposredno v localData
-      if (typeof window !== 'undefined') {
-        const localOrders = JSON.parse(localStorage.getItem('orders') || '[]');
-        const idx = localOrders.findIndex((o: any) => o.id === orderId);
-        if (idx !== -1) {
-          localOrders[idx].dropship_status = 'ordered';
-          localOrders[idx].supplier_order_id = supplierOrderId;
-          localOrders[idx].tracking_number = trackingNumber;
-          localStorage.setItem('orders', JSON.stringify(localOrders));
-        }
-      }
-      
-      // Če imamo pravi Supabase, bi posodobili preko Supabase
-      // Ta del bi se izvedel preko db.ts, ki ga bomo prilagodili
+      // 5. Posodobimo naročilo v bazi podatkov (avtomatsko zazna Supabase ali LocalStorage)
+      await db.updateOrderDropship(orderId, 'ordered', supplierOrderId, trackingNumber);
 
       logs.push(`Dropshipping status posodobljen na 'ordered' (naročeno).`);
 
@@ -104,13 +90,10 @@ export const dropshippingService = {
       const errMsg = err.message || 'Neznana napaka';
       logs.push(`[NAPAKA]: ${errMsg}`);
       
-      if (typeof window !== 'undefined') {
-        const localOrders = JSON.parse(localStorage.getItem('orders') || '[]');
-        const idx = localOrders.findIndex((o: any) => o.id === orderId);
-        if (idx !== -1) {
-          localOrders[idx].dropship_status = 'failed';
-          localStorage.setItem('orders', JSON.stringify(localOrders));
-        }
+      try {
+        await db.updateOrderDropship(orderId, 'failed');
+      } catch (dbErr) {
+        logs.push(`[NAPAKA pri posodabljanju statusa napake v DB]: ${dbErr}`);
       }
 
       return {
